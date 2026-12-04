@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bad Blood</title>
+<meta name="description" content="Conflicts between Reddit communities: what they are about, who answers, how they organise the network, whether they can be predicted and how long they last.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css?v=4">
+<style>
+  .draft-note { position: absolute; top: 0; left: 0; right: 0; z-index: 5; padding: 9px 16px; font: 13.5px/1.4 var(--f-sans); color: #c9cfdb; background: rgba(12,16,24,.72); text-align: center; }
+  .draft-note a { color: #fff; }
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"><div class="progress-bar"></div></div>
+
+<header class="hero">
+  <p class="draft-note">Full project draft. Other versions: <a href="../">first page</a>, <a href="../draft/">short draft</a>, <a href="../draft2/">draft 2</a></p>
+  <canvas id="net" aria-label="Network of subreddits connected by conflicts"></canvas>
+  <div class="hero-inner">
+    <h1>Bad <span class="hot-text">Blood</span></h1>
+    <p class="dek">Some Reddit communities fight for years. We followed 858,488 links between subreddits to find out what they fight about, who answers, how the fights shape the network, and whether we can see them coming.</p>
+    <p class="hero-hint">Each dot is a subreddit and each line a conflict. Red lines belong to triangles of three communities.<span class="desk-only"> Move over a dot to see its name.</span></p>
+  </div>
+</header>
+
+<main>
+
+<section id="intro" class="prose">
+  <p class="lead reveal">On Reddit, communities talk about each other all the time. A post in one subreddit links to a post in another, and sometimes that link is an attack: people mock the other community, call it out or try to start a fight.</p>
+  <p class="reveal">We used the Stanford SNAP dataset, which covers January 2014 to April 2017. Each link has a label that says if the post is negative, and about <b data-k="totals.neg_share" data-f="pct0">–</b> of them are. But a negative post is not always an attack. When we read the negative links of the active communities, only <b data-k="link_labels.attack" data-f="pct0">–</b> attacked the other community. Most were criticism of something posted there.</p>
+  <figure class="feuds reveal">
+    <ol id="feuds"></ol>
+    <figcaption>The ten conflicts with the most negative links. A conflict has a direction: the first community is negative with the second.</figcaption>
+  </figure>
+  <p class="reveal">This page follows the life of a conflict: what counts as one, what it is about, whether the other side answers, how conflicts arrange themselves in the network, whether they can be predicted, and how long they last.</p>
+</section>
+
+<section id="definition" class="chapter">
+  <div class="chapter-head reveal">
+    <h2>What counts as a conflict <a class="info-btn" href="#math-definition" data-math="math-definition" aria-label="Show the maths behind this section" title="The maths behind this section">i</a></h2>
+  </div>
+  <div class="prose">
+    <p class="reveal">One negative link does not make a conflict, and a fixed number of them is not fair either: three negative links out of five is a lot, three out of three hundred is nothing. So we ask a different question: is A clearly more negative with B than links on Reddit usually are?</p>
+    <p class="reveal">Usually, <b data-k="definition.reference" data-f="pct1">–</b> of links are negative. We call a pair a <b>conflict</b> when we are 90% sure that A's share of negative links towards B is above 1.75 times that, so above <b data-k="definition.threshold" data-f="pct0">–</b>. We call it <b>calm</b> when we are 90% sure it is below. Otherwise we do not know yet. The uncertainty comes from a beta-binomial model, so small pairs need more evidence. Try it:</p>
+  </div>
+  <div class="def-box wide reveal">
+    <div class="def-controls">
+      <label for="def-n">Links from A to B</label>
+      <input type="range" id="def-n" min="1" max="60" value="20">
+      <output for="def-n" id="def-n-out">20</output>
+    </div>
+    <div id="def-explorer"></div>
+    <p id="def-sentence"></p>
+    <div class="def-legend"><span><i class="c"></i>conflict</span><span><i class="n"></i>calm</span><span><i class="u"></i>not enough evidence</span></div>
+  </div>
+  <div class="prose">
+    <p class="reveal">Among the <b data-k="totals.analysis_set" data-f="int">–</b> most active English-speaking communities, this gives <b data-k="totals.conflicts" data-f="int">–</b> conflicts and <b data-k="totals.calm" data-f="int">–</b> calm pairs. Most pairs exchange too few links to say. One thing stands out from the start: in <b data-k="definition.negative_with_everyone" data-f="int">–</b> of the conflicts, the sender is negative with everybody, not only with its target. Keep this in mind, because it comes back.</p>
+  </div>
+</section>
+
+<section id="topics" class="chapter">
+  <div class="chapter-head reveal">
+    <h2>What they fight about <a class="info-btn" href="#math-topics" data-math="math-topics" aria-label="Show the maths behind this section" title="The maths behind this section">i</a></h2>
+  </div>
+  <div class="prose">
+    <p class="reveal">We put together all the post titles of each conflict and looked for topics: groups of words that appear together. (Technically: TF-IDF weights and a non-negative matrix factorisation with eight topics.) Six topics are clear; the other two are single communities repeating the same title, and we leave them out.</p>
+  </div>
+  <figure class="wide reveal" id="topics-fig">
+    <figcaption>Number of conflicts in each topic, with the words that define it.</figcaption>
+  </figure>
+  <div class="prose">
+    <p class="reveal">Politics and the economy, and gender, are by far the largest. Then come games and the parody communities that mock them, and communities that police karma and reposts.</p>
+    <p class="reveal">Is the negativity of a conflict different from ordinary negativity? Calm pairs also send each other negative links sometimes. We compared the words of the negative posts in conflicts with the negative posts between calm pairs, using a log-odds ratio with a prior so that rare words do not dominate.</p>
+  </div>
+  <figure class="wide reveal" id="words-fig">
+    <figcaption>Words that are most typical of negative posts in conflicts (left) and of negative posts between calm pairs (right). Bar length is the z-score of the log-odds ratio.</figcaption>
+  </figure>
+  <div class="prose">
+    <p class="reveal callout-line">Calm pairs complain about games and sport. Conflicts are about who people are: women, men, white, black, racist, government. And <b data-k="derived.attack_conf" data-f="pct0">–</b> of the negative links in conflicts are attacks on the other community, against <b data-k="derived.attack_calm" data-f="pct0">–</b> between calm pairs.</p>
+  </div>
+</section>
+
+<section id="hook" class="chapter">
+  <div class="chapter-head reveal">
+    <h2>r/mensrights and r/againstmensrights</h2>
+  </div>
+  <div class="prose">
+    <p class="reveal">One conflict up close. r/mensrights is a forum about men's rights issues. r/againstmensrights was created to criticise it. Between 2014 and 2017 the two linked to each other <b data-k="derived.pair_total" data-f="int">–</b> times, and the conflict goes both ways:</p>
+  </div>
+  <div class="exchange wide" id="pair-quotes"></div>
+  <div class="prose">
+    <p class="reveal">r/againstmensrights does most of the talking: <b data-k="pair_example.base_b" data-f="pct0">–</b> of all its links are negative, and <b data-k="derived.pair_share_b" data-f="pct0">–</b> of the ones to r/mensrights. r/mensrights almost never links back, only nine times in three years. But when it does, it is unusually negative: <b data-k="derived.pair_share_a" data-f="pct0">–</b> of those links, when its usual share is <b data-k="pair_example.base_a" data-f="pct0">–</b>.</p>
+  </div>
+  <figure class="wide reveal" id="hook-fig"></figure>
+</section>
+
+<section id="ch1" class="chapter">
+  <div class="chapter-head reveal">
+    <h2>Do conflicts get answered? <a class="info-btn" href="#math-answers" data-math="math-answers" aria-label="Show the maths behind this section" title="The maths behind this section">i</a></h2>
+  </div>
+  <div class="prose">
+    <p class="reveal">That is the first question: when A is in conflict with B, does B answer? In <b data-k="n_checkable" data-f="int">–</b> of the <b data-k="n_forward_hostile" data-f="int">–</b> conflicts the target linked back at least once. In the others it simply ignored its attacker.</p>
+    <p class="reveal">B might just be a negative community, so we compare what B sends back with what B usually sends. And we do the same for the calm pairs: if targets always behaved as usual, both groups would match.</p>
+  </div>
+  <figure class="wide reveal" id="ch1-fig">
+    <div class="toggle" role="tablist" aria-label="Which pairs to show">
+      <button role="tab" aria-selected="true" data-set="all">Conflicts</button>
+      <button role="tab" aria-selected="false" data-set="clean">Calm pairs</button>
+    </div>
+    <div class="chart" id="bars"></div>
+    <div class="legend"><span><i class="sw hot"></i>Targets that sent a negative link back</span><span><i class="sw neutral"></i>Expected from their usual behaviour</span></div>
+    <figcaption>Share of targets that sent at least one negative link back, in three groups by how many links they sent back.</figcaption>
+  </figure>
+  <div class="prose">
+    <p class="reveal">In conflicts, targets send <b data-k="answers.conflict.k_obs" data-f="int">–</b> negative links back where we would expect <b data-k="answers.conflict.k_exp" data-f="int">–</b> (<b data-k="answers.conflict.ratio" data-f="x1">–</b>). In calm pairs it is the opposite (<b data-k="answers.calm.ratio" data-f="x1">–</b>). In a binomial regression that accounts for each target's usual negativity and for how much it links back, the odds of a negative answer are <b data-k="answers.odds_ratio" data-f="x1">–</b> higher in a conflict.</p>
+    <p class="reveal callout-line">Conflicts are answered, a little, and mostly by targets that barely talk to their attacker. Real two-way conflicts are rare: only <b data-k="answers.conflict.rev_conf" data-f="int">–</b> of the <b data-k="n_checkable" data-f="int">–</b> answers are conflicts themselves.</p>
+    <p class="reveal">With our first, broader definition, close communities (many shared users) answered with less hostility when they talked a lot. With the conflicts, the effect points the same way but we cannot tell it apart from chance:</p>
+  </div>
+  <figure class="wide reveal" id="perm-fig">
+    <div class="chart" id="perm"></div>
+    <figcaption>Interaction between contact and closeness in a logistic regression of "B answered with a negative link": real data (red) and 2,000 shuffles of closeness (grey).</figcaption>
+  </figure>
+  <div class="prose"><p class="reveal" id="perm-sentence"></p></div>
+</section>
+
+<section id="balance" class="chapter">
+  <div class="chapter-head reveal">
+    <h2>The enemy of my enemy</h2>
+  </div>
+  <div class="prose">
+    <p class="reveal">So far we looked at pairs. But communities live in a network, and an old idea in social psychology says how relations should fit together. Balance theory (Heider, 1946) says that a triangle is stable when <i>the friend of my friend is my friend</i> and <i>the enemy of my enemy is my friend</i>. A triangle where two friends disagree about a third is unstable, and someone should change sides.</p>
+    <p class="reveal">We built a signed network: a line is negative when one side is in conflict with the other, and positive when the pair is calm. It has <b data-k="balance.edges" data-f="int">–</b> lines and <b data-k="balance.triads" data-f="int">–</b> triangles. We counted the four kinds of triangle and compared them with random versions of the network.</p>
+    <p class="reveal">The choice of random network matters. If we just shuffle which pairs are conflicts, we forget that a few communities attack almost everybody. So we also used a stricter comparison that keeps how much each community attacks and is attacked. Switch between them:</p>
+  </div>
+  <figure class="wide reveal" id="balance-fig">
+    <div class="toggle wrap" role="tablist" aria-label="Random network used for comparison" id="null-toggle"></div>
+    <p class="null-note" id="null-note">The conflict labels are shuffled between pairs. This keeps the number of conflicts, but not who sends them.</p>
+    <div class="chart" id="triads"></div>
+    <div class="legend"><span><i class="sw" style="background:var(--ink)"></i>Observed</span><span><i class="sw neutral"></i>Expected in the random networks</span><span style="color:var(--calm)">solid: calm</span><span style="color:var(--hot)">dashed: conflict</span></div>
+    <figcaption>Number of triangles of each kind, observed and in the random networks (average of 1,000).</figcaption>
+  </figure>
+  <div class="prose">
+    <p class="reveal">One result survives every comparison. The unstable triangle, where a community is in conflict with a friend of its friend, is rare: <b data-k="balance.observed.1" data-f="int">–</b> of them, against <b data-k="balance.nulls.shuffle.mean.1" data-f="int">–</b> with shuffled labels, and still far fewer than expected with the strictest random network, which predicts almost every conflict correctly.</p>
+    <p class="reveal">The other half of the theory does not hold. Triangles of three enemies are very common compared with shuffled labels (<b data-k="derived.mmm_ratio" data-f="x1">–</b> as many), but the stricter random networks produce just as many: they come from a few communities that attack many others. And "the enemy of my enemy is my friend" is barely more common than expected.</p>
+    <p class="reveal callout-line">Reddit follows what sociologists call <i>weak</i> structural balance (Davis, 1967): communities avoid being in conflict with the friends of their friends, but they do not make friends with the enemies of their enemies.</p>
+    <p class="reveal">Does this depend on our definition of conflict? We repeated the main tests with a looser definition and with a stricter one, where A must be more negative with B than with its own other targets:</p>
+    <table class="robust reveal">
+      <thead><tr><th>Definition</th><th class="num">Conflicts</th><th class="num">Odds of a negative answer</th><th class="num">"Friend of a friend is an enemy" (z, strict null)</th><th class="num">Triangles vs chance</th></tr></thead>
+      <tbody>
+        <tr><td>Ours (1.75 &times;, 90%)</td><td class="num">480</td><td class="num">1.70&times;</td><td class="num">&minus;8.4</td><td class="num">1.7&times;</td></tr>
+        <tr><td>Looser (1.5 &times;, 80%)</td><td class="num">987</td><td class="num">1.65&times;</td><td class="num">&minus;8.7</td><td class="num">2.0&times;</td></tr>
+        <tr><td>A singles B out</td><td class="num">86</td><td class="num">1.74&times;</td><td class="num">&minus;3.2</td><td class="num">no triangles</td></tr>
+      </tbody>
+    </table>
+    <p class="reveal">The answers and the missing unstable triangle hold under all three. The z-scores here use the medium version of the strict random network.</p>
+  </div>
+</section>
+
+<section id="ch3" class="chapter">
+  <div class="chapter-head reveal">
+    <h2>Common enemies <a class="info-btn" href="#math-triangles" data-math="math-triangles" aria-label="Show the maths behind this section" title="The maths behind this section">i</a></h2>
+  </div>
+  <div class="prose">
+    <p class="reveal">If we keep only the conflicts, do communities share enemies? We counted triangles where every pair has a conflict, in one direction or both, and compared with 500 random networks in which every community keeps its number of conflicts.</p>
+  </div>
+  <figure class="wide reveal" id="tri-fig">
+    <div class="chart" id="tri-strip"></div>
+    <figcaption>Number of triangles in each of the 500 random networks (grey dots) and in the real network (red).</figcaption>
+  </figure>
+  <div class="prose">
+    <p class="reveal">There are <b data-k="triangles.observed" data-f="int">–</b> triangles, against <b data-k="triangles.null_mean" data-f="int">–</b> in random networks (<b data-k="derived.tri_ratio" data-f="x1">–</b>), and <b data-k="derived.in_tri_share" data-f="pct0">–</b> of the conflicts are part of one, against about <b data-k="derived.in_tri_null_share" data-f="pct0">–</b>.</p>
+  </div>
+  <figure class="wide reveal" id="nested-fig"></figure>
+  <div class="prose">
+    <p class="reveal">But these are not three-way wars. In almost all of them only two communities attack: both attack the same large subreddit, often r/news, r/worldnews or r/askreddit, and one of them also attacks the other. Only <b data-k="triangles.three_way" data-f="int">–</b> triangles have all three attacking, and all of them are about GamerGate. A typical triangle:</p>
+  </div>
+  <div class="posts three wide" id="tri-example"></div>
+  <div class="duo">
+    <figure class="reveal" id="net-examples"></figure>
+    <div class="prose reveal">
+      <p>Conflicts that are alone are usually between a subreddit and its parody, like r/starwars and r/empiredidnothingwrong, or r/hockey and r/hockeycirclejerk.</p>
+      <p>We also expected the communities in a triangle to be more distant from each other, and with one version of the embeddings they looked so. With the version we use everywhere else, the difference disappears, so we do not claim it.</p>
+    </div>
+  </div>
+</section>
+
+<section id="forecast" class="chapter">
+  <div class="chapter-head reveal">
+    <h2>Can we see a conflict coming? <a class="info-btn" href="#math-forecast" data-math="math-forecast" aria-label="Show the maths behind this section" title="The maths behind this section">i</a></h2>
+  </div>
+  <div class="prose">
+    <p class="reveal">If conflicts follow rules, the network should warn us before they happen. We cut the data in time. Using only the links before 2016, we tried to predict which of the <b data-k="forecast.n" data-f="int">–</b> pairs that interacted in 2016 and 2017 would be conflicts (<b data-k="forecast.k" data-f="int">–</b> of them were).</p>
+    <p class="reveal">We gave the model four kinds of information: how negative and active the two communities were with everybody else, the history of the pair, the triangles around it (common friends, common enemies, third parties split between them), and how close they are. To be fair, a community's pairs were never in both the training and the test data (cross-validation grouped by sender).</p>
+  </div>
+  <figure class="wide reveal" id="forecast-fig">
+    <div class="chart" id="auc-fig"></div>
+    <figcaption>Area under the ROC curve of a logistic regression with each group of features, out of sample, with 95% bootstrap intervals. 0.5 is chance, 1 is perfect.</figcaption>
+  </figure>
+  <div class="prose">
+    <p class="reveal">Conflicts are very predictable: with everything, the AUC is <b data-k="derived.auc_all" data-f="d2">–</b>. Even for pairs that had no conflict history at all before 2016, it is <b data-k="forecast.new.auc" data-f="d2">–</b>. Among those new pairs, <b data-k="forecast.new_precision_at_20" data-f="pct0">–</b> of the twenty the model was most sure about became conflicts, against <b data-k="forecast.new_base" data-f="pct0">–</b> on average.</p>
+    <p class="reveal">But look at where it comes from. The sender and target alone already give <b data-k="derived.auc_node" data-f="d2">–</b>. The triangles alone give <b data-k="derived.auc_tri" data-f="d2">–</b>, but they add almost nothing once we know who the sender is.</p>
+  </div>
+  <figure class="wide reveal" id="coef-wrap">
+    <div class="chart" id="coef-fig"></div>
+    <figcaption>Standardised coefficients of the model with all features. The strongest is the sender's negativity with everybody else.</figcaption>
+  </figure>
+  <div class="prose">
+    <p class="reveal">The new conflicts the model saw coming most clearly:</p>
+    <ol class="top-new reveal" id="top-new"></ol>
+    <p class="reveal callout-line">Conflicts can be predicted, but mostly because we know who will start them. A conflict is a trait of the attacker more than of the relation. The same communities appear again and again.</p>
+  </div>
+</section>
+
+<section id="ch4" class="chapter">
+  <div class="chapter-head reveal">
+    <h2>Conflicts last <a class="info-btn" href="#math-time" data-math="math-time" aria-label="Show the maths behind this section" title="The maths behind this section">i</a></h2>
+  </div>
+  <div class="prose">
+    <p class="reveal">In <b data-k="lags.all" data-f="int">–</b> conflicts the target sent a negative link back at some point. In <b data-k="lags.b_first" data-f="pct0">–</b> of them the target had been negative first, so we cannot say who started. For the other <b data-k="lags.n" data-f="int">–</b> we measured how long the answer took. This is the case closest to the median, from the 2016 US election:</p>
+  </div>
+  <figure class="wide reveal" id="timeline-fig"></figure>
+  <figure class="wide reveal" id="lag-fig">
+    <div class="chart" id="lags"></div>
+    <figcaption>Time between the first negative link and the first negative answer.</figcaption>
+  </figure>
+  <div class="prose">
+    <p class="reveal">Only <b data-k="lags.within30" data-f="pct0">–</b> of the answers arrive in the first month; half take more than <b data-k="lags.median" data-f="int">–</b> days. Nor do conflicts get worse: the share of negative links goes slightly down from the first half of a conflict to the second.</p>
+  </div>
+  <figure class="reveal narrow" id="esc-fig"></figure>
+  <div class="prose">
+    <p class="reveal">And they do not end. We classified every pair twice, once with the links before 2016 and once with the links after:</p>
+  </div>
+  <figure class="wide reveal" id="persist-wrap">
+    <div class="chart" id="persist-fig"></div>
+    <figcaption>Pairs that could be classified in both periods, by their class before and after 1 January 2016.</figcaption>
+  </figure>
+  <div class="prose">
+    <p class="reveal callout-line"><b data-k="derived.persist_conf_k" data-f="int">–</b> of the <b data-k="derived.persist_conf_n" data-f="int">–</b> conflicts were still conflicts two years later, and only <b data-k="derived.persist_calm_k" data-f="int">–</b> of <b data-k="derived.persist_calm_n" data-f="int">–</b> calm pairs became one. A conflict is not an event. It is a relation.</p>
+  </div>
+</section>
+
+<section id="tried" class="chapter tried">
+  <div class="chapter-head reveal">
+    <h2>What we looked for and did not find</h2>
+  </div>
+  <div class="prose">
+    <p class="reveal"><b>Do friends join a fight?</b> When A starts a conflict with B, A's friends (communities that linked calmly with A before) could join in. We compared each friend with a similar community that was not a friend (propensity-score matching on activity and past links to B) and measured the change before and after the first attack (difference-in-differences). A's friends sent B more links afterwards (<b data-k="contagion.friends_more_links" data-f="d2">–</b> more per community), but not more negative ones. B's friends did not attack A either.</p>
+    <p class="reveal"><b>Does a conflict change the communities?</b> Both communities become much more active around the start of a conflict. But calm pairs show the same jump around their first contact, so most of it is just what it looks like when two communities meet:</p>
+  </div>
+  <figure class="wide reveal" id="event-wrap">
+    <div class="chart" id="event-fig"></div>
+    <figcaption>Links sent by the first community each month around its first link to the second, compared with five similar communities that were never in a conflict (log scale, 0 = same as before). 95% bootstrap bands.</figcaption>
+  </figure>
+  <div class="prose">
+    <p class="reveal">Senders of conflicts grow more and stay higher, but they are also very different communities to begin with, so we do not read this as an effect of the conflict.</p>
+  </div>
+</section>
+
+<section id="end" class="chapter">
+  <div class="chapter-head reveal">
+    <h2>Summary</h2>
+  </div>
+  <div class="prose">
+    <ol class="summary reveal">
+      <li><b>Conflicts are about identity.</b> Politics, the economy and gender. Negativity between calm communities is about games and sport.</li>
+      <li><b>Conflicts are answered, a little.</b> Targets that link back are more negative than usual (odds 1.7 times higher than in calm pairs), but most never link back.</li>
+      <li><b>The network is weakly balanced.</b> Communities avoid conflicts with the friends of their friends. The enemy of an enemy does not become a friend.</li>
+      <li><b>Conflicts share targets.</b> There are 1.7 times more triangles than chance, mostly two attackers and one large target.</li>
+      <li><b>Conflicts can be predicted.</b> AUC 0.96 two years ahead, mostly from who the sender is.</li>
+      <li><b>Conflicts last.</b> Answers take months, conflicts do not escalate, and 97% of them are still there two years later.</li>
+    </ol>
+  </div>
+  <div class="prose">
+    <details class="methods reveal">
+      <summary>Methods and limits</summary>
+      <dl>
+        <dt>Data</dt><dd>SNAP Reddit Hyperlink Network (Kumar et al., WWW 2018), 858,488 links. Analysis set: <span data-k="totals.analysis_set" data-f="int">–</span> communities that sent at least 50 links, write in English, have an embedding and are not meta or bot communities.</dd>
+        <dt>Conflict</dt><dd>Beta-binomial model with prior Beta(m r, m(1 &minus; r)), r = <span data-k="definition.reference" data-f="pct1">–</span>, prior weight m = <span data-k="definition.prior_weight" data-f="d2">–</span> links estimated by maximum likelihood. Conflict if the 90% interval is above 1.75 r, calm if below.</dd>
+        <dt>Topics and words</dt><dd>TF-IDF on post titles (one document per conflict), NMF with 8 topics. Log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi and Quinn, 2008).</dd>
+        <dt>Answers</dt><dd>Expected negative links back n&middot;p with p the target's usual share. Binomial GLM of the share of negative links back on conflict vs calm, logit(p) and log(links back), errors clustered by target.</dd>
+        <dt>Balance</dt><dd>Undirected signed network of decided pairs. Nulls: label shuffle, and L2-penalised logistic regression with one effect per sender and per target (C = 0.3, 1, 10), 1,000 draws each.</dd>
+        <dt>Triangles</dt><dd>Configuration model keeping each community's number of conflicts, 500 draws.</dd>
+        <dt>Forecast</dt><dd>Features from links before 2016, labels from the conflict rule on 2016&ndash;2017 links. Logistic regression (standardised features), 5-fold cross-validation grouped by sender, 500 bootstrap samples for the AUC interval. Gradient boosting gives the same results.</dd>
+        <dt>Time</dt><dd>Escalation: Wilcoxon signed-rank test, p = <span data-k="escalation.p" data-f="d2">–</span>. Persistence: the conflict rule applied separately before and after 2016.</dd>
+        <dt>Link types</dt><dd>Labels (attack, criticism, referral, other) made automatically with a language model; not checked by people yet.</dd>
+      </dl>
+      <p>Limits: the SNAP label is about tone, not intention. Everything is observational: the forecast shows that conflicts are predictable, not what causes them. The configuration model does not keep the direction of conflicts, and large targets make triangles easier. The closeness results depend on how the embeddings are prepared, so we only report them as hints.</p>
+    </details>
+  </div>
+</section>
+
+<section id="maths" class="chapter">
+  <div class="chapter-head reveal">
+    <h2>The maths behind each question</h2>
+  </div>
+  <div class="prose maths-intro reveal">
+    <p>Each panel explains the model or test behind one section, with our numbers. Open one with <b>+</b>, or use the <span class="info-btn static" aria-hidden="true">i</span> button next to a section title to jump here.</p>
+  </div>
+  <div class="prose maths-list" id="maths-list">
+
+    <details class="methods math" id="math-definition">
+      <summary>What counts as a conflict</summary>
+      <div class="math-body">
+        <h3>The problem</h3>
+        <p>Two negative links out of two is 100%, but almost no evidence. Seven out of a hundred is 7%, but very solid. A raw share cannot tell these apart, so we use a model that knows how much evidence each pair has.</p>
+        <h3>The model: beta-binomial</h3>
+        <p>For a pair (A, B), let \(n_{AB}\) be the links from A to B and \(k_{AB}\) the negative ones. Each pair has its own, unknown hostility rate \(p_{AB}\):</p>
+        $$k_{AB}\sim\text{Binomial}(n_{AB},\,p_{AB}),\qquad p_{AB}\sim\text{Beta}\big(m\,r,\;m(1-r)\big)$$
+        <p>\(r\) is the typical share of negative links and \(m\) is how much the prior weighs, in "imaginary links". Both are estimated by maximum likelihood over all pairs, using the beta-binomial marginal likelihood:</p>
+        $$\mathcal L(r,m)=\prod_{(A,B)}\binom{n_{AB}}{k_{AB}}\frac{B\big(k_{AB}+mr,\;n_{AB}-k_{AB}+m(1-r)\big)}{B\big(mr,\;m(1-r)\big)}$$
+        <p>We get \(r = 7.3\%\) and \(m = 9.3\) links.</p>
+        <h3>After seeing the data</h3>
+        <p>The beta prior is conjugate to the binomial, so the posterior is again a beta distribution:</p>
+        $$p_{AB}\mid\text{data}\sim\text{Beta}\big(mr+k_{AB},\;m(1-r)+n_{AB}-k_{AB}\big),\qquad \mathbb E[p_{AB}\mid\text{data}]=\frac{k_{AB}+m\,r}{n_{AB}+m}$$
+        <p>This is <i>shrinkage</i>: with few links the estimate stays close to 7.3%; with many links the data take over.</p>
+        <h3>The rule</h3>
+        <p>The threshold is \(\tau = 1.75\,r = 12.7\%\). A pair is a <b>conflict</b> when the whole 90% credible interval of \(p_{AB}\) lies above \(\tau\), that is \(P(p_{AB}\gt\tau\mid\text{data})\ge 0.95\); <b>calm</b> when it lies below; otherwise undetermined.</p>
+        <table class="robust">
+          <thead><tr><th>Links A&rarr;B</th><th class="num">Negative</th><th class="num">Posterior mean</th><th class="num">\(P(p\gt\tau)\)</th><th>Class</th></tr></thead>
+          <tbody>
+            <tr><td>20</td><td class="num">0</td><td class="num">2.3%</td><td class="num">0.01</td><td>calm</td></tr>
+            <tr><td>20</td><td class="num">6</td><td class="num">22.8%</td><td class="num">0.92</td><td>not enough evidence</td></tr>
+            <tr><td>20</td><td class="num">7</td><td class="num">26.2%</td><td class="num">0.97</td><td>conflict</td></tr>
+          </tbody>
+        </table>
+        <p>The fewest negative links needed for a conflict fall as evidence grows: 4 of 5 (80%), 5 of 10 (50%), 7 of 20 (35%), 12 of 50 (24%). This is what the slider in the section shows.</p>
+        <h3>Our numbers</h3>
+        <p>80,235 pairs: 480 conflicts, 2,861 calm, 76,894 undetermined. In 456 of the 480 conflicts the sender is also negative with everyone else; only 86 pairs pass the stricter test where A must be more negative with B than with its own other targets.</p>
+        <a class="math-back" href="#definition">&uarr; Back to the section</a>
+      </div>
+    </details>
+
+    <details class="methods math" id="math-topics">
+      <summary>What they fight about</summary>
+      <div class="math-body">
+        <h3>Step 1. Text to numbers: TF-IDF</h3>
+        <p>Each of the 480 conflicts is one document: all its post titles together. A word \(w\) in document \(d\) gets the weight</p>
+        $$\text{tfidf}(w,d)=\text{tf}(w,d)\cdot\log\frac{N}{\text{df}(w)}$$
+        <p>where \(\text{tf}\) counts the word in the document, \(N\) is the number of documents and \(\text{df}(w)\) the number of documents containing it. Words frequent in one conflict but rare elsewhere get high weights; words that appear everywhere get almost none. Each row is then normalised to length 1.</p>
+        <h3>Step 2. Topics: non-negative matrix factorisation</h3>
+        <p>The conflicts &times; words matrix \(X\) is approximated by the product of two smaller matrices with no negative entries:</p>
+        $$X\approx WH,\qquad \min_{W\ge0,\;H\ge0}\;\lVert X-WH\rVert_F^2$$
+        <p>Each of the 8 rows of \(H\) is a topic (a weighting of words); each row of \(W\) says how much of each topic a conflict contains. A conflict is assigned to its largest topic, \(\arg\max_k W_{dk}\). Because nothing can be negative, topics only add up, which makes them readable as "parts" of a conflict. Two of the eight topics were single communities repeating one title, so 15 conflicts are left as "other".</p>
+        <h3>Step 3. Which words make conflict negativity special</h3>
+        <p>We compare the words of negative posts in conflicts (7,538 posts, corpus \(c\)) with negative posts between calm pairs (1,146 posts, corpus \(k\)) using the log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi and Quinn, 2008). With \(y_w\) the count of word \(w\), \(n\) the corpus size and \(\alpha_w\) prior pseudo-counts that sum to \(\alpha_0\):</p>
+        $$\delta_w=\log\frac{y^{c}_w+\alpha_w}{n^{c}+\alpha_0-y^{c}_w-\alpha_w}-\log\frac{y^{k}_w+\alpha_w}{n^{k}+\alpha_0-y^{k}_w-\alpha_w}$$
+        $$\sigma^2(\delta_w)\approx\frac{1}{y^{c}_w+\alpha_w}+\frac{1}{y^{k}_w+\alpha_w},\qquad z_w=\frac{\delta_w}{\sigma(\delta_w)}$$
+        <p>The prior stops rare words from dominating (a word seen twice cannot top the list), and dividing by the standard deviation turns the difference into a z-score: roughly, \(|z|\gt1.96\) is significant at 5%.</p>
+        <h3>Our numbers</h3>
+        <p>Typical of conflicts: <i>women</i> (z = 4.5), <i>men</i> (3.9), <i>white</i> (3.3), <i>racist</i> (2.9), <i>government</i> (2.5). Typical of calm pairs: <i>gif</i> (8.1), <i>fans</i> (7.7), <i>season</i> (6.3), <i>player</i> (5.7), <i>game</i> (5.5). Attacks are 24% of negative links in conflicts and 7% between calm pairs.</p>
+        <a class="math-back" href="#topics">&uarr; Back to the section</a>
+      </div>
+    </details>
+
+    <details class="methods math" id="math-answers">
+      <summary>Do conflicts get answered?</summary>
+      <div class="math-body">
+        <h3>What "as usual" would look like</h3>
+        <p>Suppose A is in conflict with B, and B sends \(n_{BA}\) links back. Let \(p_B\) be B's usual share of negative links towards everybody else. If B treats A like anyone else, then</p>
+        $$\mathbb E[k_{BA}]=n_{BA}\,p_B,\qquad P(\text{at least one negative link back})=1-(1-p_B)^{n_{BA}}$$
+        <p>The grey bars in the chart are this expectation. Summed over pairs, the observed count \(O\) is compared with the expected \(E\) through \(z=(O-E)/\sqrt{\sum n_{BA}\,p_B(1-p_B)}\).</p>
+        <table class="robust">
+          <thead><tr><th></th><th class="num">Pairs</th><th class="num">Negative links back</th><th class="num">Expected</th><th class="num">Ratio</th><th class="num">z</th></tr></thead>
+          <tbody>
+            <tr><td>Conflicts</td><td class="num">182</td><td class="num">629</td><td class="num">518</td><td class="num">1.22&times;</td><td class="num">+5.7</td></tr>
+            <tr><td>Calm pairs</td><td class="num">2,153</td><td class="num">1,589</td><td class="num">1,766</td><td class="num">0.90&times;</td><td class="num">&minus;4.4</td></tr>
+          </tbody>
+        </table>
+        <h3>The regression</h3>
+        <p>To compare conflicts and calm pairs while controlling for how negative B is anyway and how much it links back, we fit a binomial GLM:</p>
+        $$k_{BA}\sim\text{Binomial}(n_{BA},\pi_{BA}),\qquad \operatorname{logit}\pi_{BA}=\beta_0+\beta_1\,\text{Conflict}_{AB}+\beta_2\operatorname{logit}p_B+\beta_3\log n_{BA}$$
+        <p>\(e^{\beta_1}\) is the odds ratio of a negative answer in a conflict compared with a calm pair: <b>1.70</b>, 95% CI [1.27, 2.27], p = 0.0004. A large target such as r/news appears in many pairs, so those rows are not independent; standard errors are clustered by target (sandwich estimator), which widens the interval honestly.</p>
+        <h3>The closeness test: permutations</h3>
+        <p>We add an interaction \(\beta_4\,(\text{contact}\times\text{closeness})\), where closeness is the cosine similarity of the two communities' embeddings, \(\cos(u_A,u_B)=\frac{u_A\cdot u_B}{\lVert u_A\rVert\,\lVert u_B\rVert}\). With only 182 pairs, we do not trust the usual p-value, so we shuffle closeness between pairs 2,000 times and refit each time:</p>
+        $$p=\frac{\#\{\text{shuffles with }|\beta_4^{*}|\ge|\beta_4|\}}{2000}$$
+        <p>Real coefficient: &minus;0.71; p = 0.43. The direction matches the broader definition, but chance produces effects this strong almost half the time.</p>
+        <a class="math-back" href="#ch1">&uarr; Back to the section</a>
+      </div>
+    </details>
+
+    <details class="methods math" id="math-triangles">
+      <summary>Common enemies</summary>
+      <div class="math-body">
+        <h3>Counting triangles</h3>
+        <p>Take the network of conflicts only, ignoring direction: 300 communities and 471 conflicts. With \(A\) its adjacency matrix (\(A_{ij}=1\) if \(i\) and \(j\) are in conflict), the number of triangles is</p>
+        $$T=\tfrac16\operatorname{tr}\!\left(A^3\right)$$
+        <p>since \((A^3)_{ii}\) counts closed walks of length three from \(i\), and each triangle is walked 6 times (3 starting points &times; 2 directions). We observe \(T = 106\).</p>
+        <h3>Why a random network that keeps degrees</h3>
+        <p>A few communities are in many conflicts, and hubs close triangles by pure chance. So we compare with the <b>configuration model</b>: cut every conflict into two half-edges and reconnect the half-edges at random. Each community keeps exactly its number of conflicts, and everything else is random. For such networks the expected number of triangles is roughly</p>
+        $$\mathbb E[T]\approx\frac16\left(\frac{\langle d^2\rangle-\langle d\rangle}{\langle d\rangle}\right)^{3}$$
+        <p>with \(d\) the number of conflicts per community: the more unequal the degrees, the more triangles chance alone produces.</p>
+        <h3>The test</h3>
+        <p>Over 500 random networks: mean 62.9 triangles, standard deviation 10.4.</p>
+        $$z=\frac{106-62.9}{10.4}\approx4.2,\qquad \frac{106}{62.9}\approx1.7\times,\qquad p=0.002$$
+        <p>The p-value is the share of random networks with at least as many triangles. None reached 106, and with 500 draws the smallest reachable value is about 1/500 = 0.002. Also, 167 of the 471 conflicts (35%) are in a triangle, against 120 (25%) in random networks.</p>
+        <h3>Looking at direction</h3>
+        <p>Putting the directions back, almost every triangle is two attackers and one large target; only 3 have all three communities attacking each other.</p>
+        <a class="math-back" href="#ch3">&uarr; Back to the section</a>
+      </div>
+    </details>
+
+    <details class="methods math" id="math-forecast">
+      <summary>Can we see a conflict coming?</summary>
+      <div class="math-body">
+        <h3>Set-up</h3>
+        <p>Features come from links before 1 January 2016; labels from the conflict rule applied to links in 2016&ndash;2017. 1,432 pairs interacted in the second period, 241 of them conflicts (a base rate of 17%).</p>
+        <h3>The model</h3>
+        <p>Logistic regression on standardised features \(z_j=(x_j-\mu_j)/s_j\):</p>
+        $$P(\text{conflict}_{AB}=1\mid\mathbf x)=\sigma\!\left(\beta_0+\sum_j\beta_j z_j\right),\qquad \sigma(t)=\frac1{1+e^{-t}}$$
+        <p>Because features are standardised, \(\beta_j\) is the change in log-odds for one standard deviation of feature \(j\), so coefficients can be compared. For example, sender negativity has \(\beta=1.74\): one standard deviation more multiplies the odds of a conflict by \(e^{1.74}\approx5.7\).</p>
+        <h3>Fair evaluation</h3>
+        <p><b>Grouped cross-validation.</b> If the same sender were in both the training and the test folds, the model could just remember "this community is hostile". We use 5 folds grouped by sender, so every prediction is about senders the model has never seen.</p>
+        <p><b>AUC.</b> The probability that a random conflict pair gets a higher score than a random non-conflict pair; it equals the Mann&ndash;Whitney statistic:</p>
+        $$\text{AUC}=P(\hat s_{+}\gt\hat s_{-})=\frac{U}{n_{+}\,n_{-}}$$
+        <p>0.5 is chance, 1 is perfect. The 95% intervals come from 500 bootstrap samples (the 2.5th and 97.5th percentiles). Because conflicts are rare, we also report average precision, whose chance level is the base rate (0.17).</p>
+        <table class="robust">
+          <thead><tr><th>Features</th><th class="num">AUC</th><th class="num">95% interval</th><th class="num">Avg. precision</th></tr></thead>
+          <tbody>
+            <tr><td>Sender and target</td><td class="num">0.950</td><td class="num">0.937&ndash;0.962</td><td class="num">0.83</td></tr>
+            <tr><td>Pair history</td><td class="num">0.899</td><td class="num">0.880&ndash;0.917</td><td class="num">0.70</td></tr>
+            <tr><td>Triangles</td><td class="num">0.853</td><td class="num">0.828&ndash;0.877</td><td class="num">0.58</td></tr>
+            <tr><td>Closeness</td><td class="num">0.738</td><td class="num">0.711&ndash;0.768</td><td class="num">0.28</td></tr>
+            <tr><td>Everything</td><td class="num">0.959</td><td class="num">0.946&ndash;0.969</td><td class="num">0.86</td></tr>
+          </tbody>
+        </table>
+        <p>For the 1,164 pairs with no conflict before 2016 (111 became one), the AUC is 0.93. The largest coefficients: sender negativity +1.74, past negative share A&rarr;B +1.43, target attracts negativity +0.70; the most negative: closeness &minus;0.45, sender activity &minus;0.43.</p>
+        <a class="math-back" href="#forecast">&uarr; Back to the section</a>
+      </div>
+    </details>
+
+    <details class="methods math" id="math-time">
+      <summary>Conflicts last</summary>
+      <div class="math-body">
+        <h3>How long an answer takes</h3>
+        <p>For each conflict where the target answered negatively, the delay is</p>
+        $$\Delta t=t_{\text{first negative answer from B}}-t_{\text{first negative link from A}}$$
+        <p>99 conflicts got a negative answer. In 26 of them B had been negative first, so who started is unclear; that leaves 73. Median delay: 146 days; only 12% of answers came within 30 days. Conflicts never answered are <i>censored</i>: they might have been answered after April 2017, so these delays describe only the conflicts that were answered.</p>
+        <h3>Do conflicts escalate? Wilcoxon signed-rank test</h3>
+        <p>Split each conflict's links in time into a first and a second half, and compute the change in the share of negative links, \(d_i=q_i^{(2)}-q_i^{(1)}\). The test ranks the \(|d_i|\) and adds the ranks with their signs:</p>
+        $$W=\sum_i \operatorname{sgn}(d_i)\,R_i$$
+        <p>It is a paired test (each conflict is compared with itself) and does not assume the changes are normally distributed. The share of negative links goes from 42.9% to 40.9%, p = 0.036: a small but significant decrease, so no escalation.</p>
+        <h3>Do conflicts end? A transition table</h3>
+        <p>We apply the conflict rule separately to links before and after 1 January 2016, and keep the pairs that can be classified in both periods:</p>
+        <table class="robust">
+          <thead><tr><th>Before &darr; / After &rarr;</th><th class="num">Conflict</th><th class="num">Calm</th></tr></thead>
+          <tbody>
+            <tr><td>Conflict</td><td class="num">56</td><td class="num">2</td></tr>
+            <tr><td>Calm</td><td class="num">4</td><td class="num">493</td></tr>
+          </tbody>
+        </table>
+        $$P(\text{conflict}\to\text{conflict})=\tfrac{56}{58}=97\%,\qquad P(\text{calm}\to\text{conflict})=\tfrac{4}{497}=0.8\%$$
+        <p>Fisher's exact test on this table: odds ratio about 3,450, p \(\approx 2\times10^{-69}\). Being in conflict before 2016 is by far the best sign of being in conflict after.</p>
+        <a class="math-back" href="#ch4">&uarr; Back to the section</a>
+      </div>
+    </details>
+
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <p>CS-401 Applied Data Analysis, EPFL, 2026. Data: Stanford SNAP Reddit Hyperlink Network.</p>
+</footer>
+
+<script src="data.js?v=4"></script>
+<script src="app.js?v=4"></script>
+<script>
+  (function () { var i = document.getElementById('def-n'), o = document.getElementById('def-n-out'); if (i && o) i.addEventListener('input', function () { o.textContent = i.value; }); })();
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+  onload="renderMathInElement(document.getElementById('maths-list'), { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false })"></script>
+<script>
+  /* "i" buttons: open the matching maths panel and scroll to it */
+  (function () {
+    function openPanel(id, scroll) {
+      var d = document.getElementById(id);
+      if (!d || d.tagName !== 'DETAILS') return false;
+      document.querySelectorAll('details.math').forEach(function (o) { if (o !== d) o.open = false; });
+      d.open = true;
+      d.querySelectorAll('.reveal').forEach(function (r) { r.classList.add('in'); });
+      d.closest('.reveal') && d.closest('.reveal').classList.add('in');
+      if (scroll) d.scrollIntoView({ block: 'start' });
+      d.classList.remove('flash'); void d.offsetWidth; d.classList.add('flash');
+      return true;
+    }
+    document.querySelectorAll('.info-btn[data-math]').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        if (openPanel(b.dataset.math, true)) { e.preventDefault(); history.replaceState(null, '', '#' + b.dataset.math); }
+      });
+    });
+    if (/^#math-/.test(location.hash)) openPanel(location.hash.slice(1), true);
+  })();
+</script>
+</body>
+</html>
